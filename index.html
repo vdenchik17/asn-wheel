@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Колесо призів ASN</title>
+<meta name="claude:search" content="Колесо призів ASN для глядачів стріму. Натискаєш кнопку, колесо з десяти секторів крутиться й показує приз. Неонова фіолетово-блакитна гама.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#f1ecff;--ink:#1d0f45;--accent:#6b2cf5;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#140a30;--ink:#f3eeff;--accent:#27e0ee;--on:#140a30}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#140a30;--ink:#f3eeff;--accent:#27e0ee;--on:#140a30}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Unbounded,system-ui,sans-serif;text-align:center}
+main{max-width:420px;margin:auto;padding:20px 14px}
+h1{font-size:1.5rem;margin:0 0 18px}
+.box{position:relative}
+.box::before{content:"";position:absolute;top:-6px;left:calc(50% - 14px);border:14px solid transparent;border-top:28px solid var(--accent);z-index:2}
+svg{width:100%;display:block}
+#wheel{transition:transform 5s cubic-bezier(.12,.7,.1,1)}
+button{font:800 1.1rem Unbounded,system-ui,sans-serif;background:var(--accent);color:var(--on);border:0;border-radius:14px;padding:16px;width:100%;margin-top:18px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+#out{min-height:3em;font-weight:500;line-height:1.5}
+@media(prefers-reduced-motion:reduce){#wheel{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Колесо призів ASN</h1>
+<div class="box"><svg viewBox="-160 -160 320 320" role="img" aria-label="Колесо з десяти секторів"><g id="wheel" style="transform-origin:0 0"></g><circle r="28" fill="#140a30" stroke="#27e0ee" stroke-width="4"/><text y="5" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">ASN</text></svg></div>
+<button id="go">Крутити колесо</button>
+<p id="out" aria-live="polite"></p>
+</main>
+<script>
+// [напис на секторі, повна назва, шанс у %, чи виграш]
+const P=[
+["60 UC","60 UC",1,1],["Ще раз","Спробуй ще",25,0],
+["Популярність","Популярність у PUBG",1,1],["60 UC","60 UC",0.5,1],
+["Курочка","Курочка разом зі мною",3,1],["Завтра","Пощастить завтра",25,0],
+["60 UC","60 UC",0.5,1],["Десант","Ти обираєш, куди ми стрибаємо",8,1],
+["Пустий дроп","Порожній аірдроп",24,0],["Привітання","Привітання з твоїм ніком на стрімі",12,1]];
+const W=document.getElementById('wheel'),go=document.getElementById('go'),out=document.getElementById('out');
+const pt=a=>{const r=(a-90)*Math.PI/180;return (150*Math.cos(r)).toFixed(2)+' '+(150*Math.sin(r)).toFixed(2)};
+W.innerHTML=P.map((p,i)=>{
+ const gold=p[0]==='60 UC';
+ const fill=gold?'#ffc93c':p[3]?(i%4===0?'#27e0ee':'#8b3dff'):'#2a1763';
+ const ink=(gold||(p[3]&&i%4===0))?'#140a30':'#fff';
+ return `<path d="M0 0L${pt(i*36)}A150 150 0 0 1 ${pt(i*36+36)}Z" fill="${fill}"/><text transform="rotate(${i*36+18-90})" x="142" y="4" text-anchor="end" font-size="11" font-weight="800" fill="${ink}">${p[0]}</text>`}).join('');
+function roll(){let r=Math.random()*100;return P.findIndex(p=>(r-=p[2])<0)}
+let turns=0;
+// У справжньому боті приз обирає сервер і передає номер: ?p=0..9
+const q=new URLSearchParams(location.search).get('p');
+go.onclick=()=>{
+ const i=q!==null&&P[+q]?+q:roll();
+ go.disabled=true;out.textContent='Крутимо…';
+ turns+=6;
+ W.style.transform=`rotate(${turns*360-(i*36+18)}deg)`;
+ setTimeout(()=>{
+  out.textContent=P[i][3]?'Твій приз: '+P[i][1]:P[i][1]+'. Наступна спроба за 24 години.';
+  if(q===null){go.disabled=false;go.textContent='Крутити ще (демо)'}
+ },matchMedia('(prefers-reduced-motion:reduce)').matches?100:5100);
+};
+</script>
+</body>
+</html>
